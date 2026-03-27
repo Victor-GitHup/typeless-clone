@@ -1,0 +1,7 @@
+pyaudio==0.2.14
+requests==2.32.3
+configparser==6.0.1
+argparse==1.4.0
+pydub==0.25.1
+ffmpeg-python==0.2.0
+pyinstaller==6.11.0

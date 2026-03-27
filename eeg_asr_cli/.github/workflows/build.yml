@@ -1,0 +1,100 @@
+name: 自动打包
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    steps:
+    - uses: actions/checkout@v4
+    
+    - name: 设置Python
+      uses: actions/setup-python@v5
+      with:
+        python-version: '3.11'
+    
+    - name: 安装依赖
+      run: |
+        python -m pip install --upgrade pip
+        pip install -r requirements.txt
+    
+    - name: 打包Windows版本
+      run: python build.py
+    
+    - name: 上传Windows版本
+      uses: actions/upload-artifact@v4
+      with:
+        name: asrcli-windows
+        path: dist/asrcli.exe
+
+  build-macos:
+    runs-on: macos-latest
+    steps:
+    - uses: actions/checkout@v4
+    
+    - name: 设置Python
+      uses: actions/setup-python@v5
+      with:
+        python-version: '3.11'
+    
+    - name: 安装依赖
+      run: |
+        python -m pip install --upgrade pip
+        pip install -r requirements.txt
+    
+    - name: 打包Mac版本
+      run: python build.py
+    
+    - name: 上传Mac版本
+      uses: actions/upload-artifact@v4
+      with:
+        name: asrcli-macos
+        path: dist/asrcli
+
+  release:
+    needs: [build-windows, build-macos]
+    runs-on: ubuntu-latest
+    if: startsWith(github.ref, 'refs/tags/')
+    steps:
+    - name: 下载Windows版本
+      uses: actions/download-artifact@v4
+      with:
+        name: asrcli-windows
+        path: ./dist
+    
+    - name: 下载Mac版本
+      uses: actions/download-artifact@v4
+      with:
+        name: asrcli-macos
+        path: ./dist
+    
+    - name: 重命名文件
+      run: |
+        mv ./dist/asrcli.exe ./dist/asrcli-windows.exe
+        mv ./dist/asrcli ./dist/asrcli-macos
+    
+    - name: 创建Release
+      uses: softprops/action-gh-release@v1
+      with:
+        files: |
+          ./dist/asrcli-windows.exe
+          ./dist/asrcli-macos
+        body: |
+          ## 脑电实验室语音转写工具 ${{ github.ref_name }}
+          
+          ### 下载说明
+          - Windows用户请下载 `asrcli-windows.exe`
+          - Mac用户请下载 `asrcli-macos`
+          
+          ### 使用说明
+          1. 下载对应系统的版本
+          2. 运行 `asrcli init` 初始化配置
+          3. 运行 `asrcli run` 开始语音转写
+          
+          详细说明请查看 README.md
+      env:
+        GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
